@@ -10,15 +10,15 @@ require("dotenv").config();
 mongoose.set("debug", true);
 
 const authRoutes = require("./routes/authRoutes");
-// const serviceRoutes = require("./routes/serviceRoutes");
+const serviceRoutes = require("./routes/serviceRoutes");
 const petRoutes = require("./routes/petRoutes");
 const healthRoutes = require("./routes/health");
-// const bookingRoutes = require("./routes/bookingRoutes");
+const bookingRoutes = require("./routes/bookingRoutes");
 // const workerRoutes = require("./routes/workerRoutes");
 // const chatRoutes = require("./routes/chatRoutes");
 // const notificationRoutes = require("./routes/notificationRoutes");
 
-// const Message = require("./models/Message");
+const { seedServices } = require("./controllers/serviceController");
 // const autoSeed = require("./utils/seed");
 
 const app = express();
@@ -37,10 +37,10 @@ app.set("io", io);
 app.use(cors());
 app.use(express.json());
 
-// ROUTES
 app.use("/api", authRoutes);
-// app.use("/api/services", serviceRoutes);
+app.use("/api/services", serviceRoutes);
 app.use("/api/pets", petRoutes);
+app.use("/api/bookings", bookingRoutes);
 app.use("/api", healthRoutes);
 // app.use("/api/workers", workerRoutes);
 // app.use("/api/chats", chatRoutes);
@@ -134,7 +134,13 @@ async function startServer() {
         await connectToDatabase();
         console.log("✅ Database connection established");
 
-        // await autoSeed(); // Disabled for now
+        // Run default services seeder
+        try {
+            await seedServices();
+            console.log("✅ Default services seeded");
+        } catch (seedErr) {
+            console.error("❌ Seeding default services failed:", seedErr);
+        }
 
         server.listen(PORT, () => {
             console.log(`\n🚀 Server running on http://localhost:${PORT}`);

@@ -13,15 +13,15 @@ import { useRouter } from "expo-router";
 
 const SERVICES = [
     {
-        id: "dogwalking",
-        title: "Dog Walking",
+        id: "pet_walking",
+        title: "Pet Walking",
         subtitle: "Morning & evening walks",
         icon: "paw",
         color: "#2563EB",
     },
 
     {
-        id: "petsitting",
+        id: "pet_sitting",
         title: "Pet Sitting",
         subtitle: "Daily care & overnight stay",
         icon: "home",
@@ -29,10 +29,10 @@ const SERVICES = [
     },
 
     {
-        id: "grooming",
-        title: "Pet Grooming",
-        subtitle: "Bath, trim & pickup options",
-        icon: "cut",
+        id: "pet_taxi",
+        title: "Pet Taxi",
+        subtitle: "Pick up, drop off & transport",
+        icon: "car",
         color: "#EA580C",
     },
 ];
@@ -53,12 +53,12 @@ export default function ServicesScreen() {
                     <Text style={styles.title}>
                         Select Service
                     </Text>
-
+ 
                     <Text style={styles.subtitle}>
                         Choose a service for your pet
                     </Text>
                 </View>
-
+ 
                 {/* Services */}
                 <View style={styles.servicesContainer}>
                     {SERVICES.map((service) => {
@@ -69,7 +69,7 @@ export default function ServicesScreen() {
                                 style={styles.serviceCard}
                                 onPress={() =>
                                     router.push(
-                                        `./services/${service.id}`
+                                        `/service/${service.id}` as any
                                     )
                                 }
                             >

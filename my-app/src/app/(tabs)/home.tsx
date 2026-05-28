@@ -47,9 +47,9 @@ const BANNERS = [
 ];
 
 const FEATURED_SERVICES = [
-    { id: "dog_walking", name: "Dog Walking", basePrice: 30 },
-    { id: "grooming", name: "Pet Grooming", basePrice: 50 },
-    { id: "pet_sitting", name: "Pet Sitting", basePrice: 100 },
+    { id: "pet_walking", name: "Pet Walking", basePrice: 15 },
+    { id: "pet_sitting", name: "Pet Sitting", basePrice: 15 },
+    { id: "pet_taxi", name: "Pet Taxi", basePrice: 20 },
 ];
 
 type Service = {
@@ -105,15 +105,24 @@ export default function HomeTab() {
 
     const getServiceIcon = (id: string) => {
         switch (id) {
-            case "dog_walking":
+            case "pet_walking":
                 return { name: "walk" as const, color: "#2563EB", bg: "#EFF6FF" };
             case "pet_sitting":
                 return { name: "home" as const, color: "#10B981", bg: "#ECFDF5" };
-            case "grooming":
-                return { name: "cut" as const, color: "#F59E0B", bg: "#FFFBEB" };
+            case "pet_taxi":
+                return { name: "car" as const, color: "#EA580C", bg: "#FFF4ED" };
             default:
                 return { name: "paw" as const, color: "#6366F1", bg: "#F0F9FF" };
         }
+    };
+
+    const getServicePriceString = (service: any) => {
+        const key = service.serviceKey;
+        const pricing = service.pricing || {};
+        if (key === "pet_walking") return `AED ${pricing.morning || 15}`;
+        if (key === "pet_sitting") return `AED ${pricing.hourly || 15}/hr`;
+        if (key === "pet_taxi") return `AED ${pricing.pickup || 20}`;
+        return "N/A";
     };
 
     return (
@@ -196,7 +205,7 @@ export default function HomeTab() {
                             <TouchableOpacity
                                 key={service.id}
                                 style={styles.serviceCard}
-                                onPress={() => router.push("./services/services")}
+                                onPress={() => router.push(`/service/${service.id}` as any)}
                             >
                                 <View style={[styles.serviceIconContainer, { backgroundColor: iconConfig.bg }]}
                                 >
@@ -208,7 +217,7 @@ export default function HomeTab() {
                                 <View style={styles.serviceInfo}>
                                     <Text style={styles.serviceLabel}>{service.name}</Text>
                                     <Text style={styles.serviceDesc}>
-                                        Starts from <Text style={styles.price}>AED {service.basePrice}</Text>
+                                        Starts from <Text style={styles.price}>AED {service.basePrice}{service.id === 'pet_sitting' ? '/hr' : ''}</Text>
                                     </Text>
                                 </View>
                                 <Ionicons name="chevron-forward" size={24} color="#94A3B8" />
@@ -217,41 +226,6 @@ export default function HomeTab() {
                     })}
                 </View>
 
-                {/* ALL SERVICES */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Our Services</Text>
-                    <Text style={styles.sectionSubtitle}>Professional care for your furry friend</Text>
-
-                    {servicesLoading ? (
-                        <ActivityIndicator size="large" color="#2563EB" style={{ marginVertical: 30 }} />
-                    ) : (
-                        services.map((service) => {
-                            const iconConfig = getServiceIcon(service.id);
-                            return (
-                                <TouchableOpacity
-                                    key={service.id}
-                                    style={styles.serviceCard}
-                                    onPress={() => router.push(`./services/${service.id}`)}
-                                >
-                                    <View style={[styles.serviceIconContainer, { backgroundColor: iconConfig.bg }]}>
-                                        <View style={[styles.serviceIconBox, { backgroundColor: iconConfig.color }]}>
-                                            <Ionicons name={iconConfig.name} size={28} color="#FFFFFF" />
-                                        </View>
-                                    </View>
-
-                                    <View style={styles.serviceInfo}>
-                                        <Text style={styles.serviceLabel}>{service.name}</Text>
-                                        <Text style={styles.serviceDesc}>
-                                            Starts from <Text style={styles.price}>AED {service.basePrice}</Text>
-                                        </Text>
-                                    </View>
-
-                                    <Ionicons name="chevron-forward" size={24} color="#94A3B8" />
-                                </TouchableOpacity>
-                            );
-                        })
-                    )}
-                </View>
 
                 {/* CTA SECTION */}
                 <View style={styles.ctaSection}>
@@ -265,7 +239,7 @@ export default function HomeTab() {
 
                         <TouchableOpacity
                             style={styles.bigBookButton}
-                            onPress={() => services.length > 0 && router.push(`./services/${services[0].id}`)}
+                            onPress={() => router.push("/services")}
                         >
                             <Text style={styles.bigBookButtonText}>Configure Your Walk</Text>
                         </TouchableOpacity>
@@ -275,8 +249,8 @@ export default function HomeTab() {
                         </Text>
                     </View>
                 </View>
-            </ScrollView>
-        </View>
+            </ScrollView >
+        </View >
     );
 }
 

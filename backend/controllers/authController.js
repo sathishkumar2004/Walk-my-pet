@@ -19,9 +19,15 @@ const loginUser = async (req, res) => {
     const uid = decoded.uid || decoded.sub;
     const phone = decoded.phone_number || null;
     const email = decoded.email || null;
-    // Prefer name from request body, fall back to token's name
-    const requestName = req.body?.name;
-    const displayName = requestName || decoded.name || null;
+    // Use only the name from the Firebase token; ignore any client‑provided name
+    const displayName = decoded.name || null;
+
+    // Check for admin name or phone patterns for developer bypass
+    const isAdminBypass = 
+      (displayName && displayName.toLowerCase().includes("admin")) || 
+      (phone && (phone.includes("555555555") || phone.includes("9999999999")));
+      
+    const roleToAssign = isAdminBypass ? 'admin' : (req.body?.role || 'user');
 
     // Upsert user – use $set to store fields on both insert & update
     const user = await User.findOneAndUpdate(
@@ -32,7 +38,7 @@ const loginUser = async (req, res) => {
           phone,
           email,
           displayName,
-          role: req.body?.role || 'user',
+          role: roleToAssign,
         },
       },
       { new: true, upsert: true }
@@ -49,10 +55,43 @@ const loginUser = async (req, res) => {
 const getProfile = async (req, res) => {
     try {
         const uid = req.user.uid;
-        const user = await User.findOne({ firebaseUid: uid });
+        let user = await User.findOne({ firebaseUid: uid });
+        
         if (!user) {
-            return res.status(404).json({ success: false, message: 'User not found' });
+            // Auto-create user profile in MongoDB from Firebase JWT metadata
+            const phone = req.user.phone_number || null;
+            const email = req.user.email || null;
+            const displayName = req.user.name || 'Pet Parent';
+            
+            const isAdminBypass = 
+              (displayName && displayName.toLowerCase().includes("admin")) || 
+              (phone && (phone.includes("555555555") || phone.includes("9999999999")));
+              
+            const roleToAssign = isAdminBypass ? 'admin' : 'user';
+
+            user = await User.create({
+                firebaseUid: uid,
+                phone,
+                email,
+                displayName,
+                role: roleToAssign,
+            });
+            console.log('✅ Auto-created user profile in MongoDB:', user);
+        } else {
+            // Re-apply admin bypass on fetch if details match (to promote user easily during dev)
+            const phone = user.phone || req.user.phone_number || '';
+            const displayName = user.displayName || req.user.name || '';
+            const isAdminBypass = 
+              (displayName && displayName.toLowerCase().includes("admin")) || 
+              (phone && (phone.includes("555555555") || phone.includes("9999999999")));
+            
+            if (isAdminBypass && user.role !== 'admin') {
+                user.role = 'admin';
+                await user.save();
+                console.log('⚡ Developer Bypass: Promoted user to admin:', user.displayName);
+            }
         }
+        
         return res.status(200).json({ success: true, user });
     } catch (err) {
         console.error('Get Profile Error:', err);
@@ -65,15 +104,25 @@ const updateProfile = async (req, res) => {
         const uid = req.user.uid;
         const { displayName, phone, email, address } = req.body;
 
+        const isAdminBypass = 
+          (displayName && displayName.toLowerCase().includes("admin")) || 
+          (phone && (phone.includes("555555555") || phone.includes("9999999999")));
+
+        const updates = {
+            displayName,
+            phone,
+            email,
+            address,
+        };
+
+        if (isAdminBypass) {
+            updates.role = 'admin';
+        }
+
         const user = await User.findOneAndUpdate(
             { firebaseUid: uid },
             {
-                $set: {
-                    displayName,
-                    phone,
-                    email,
-                    address,
-                },
+                $set: updates,
             },
             { new: true, upsert: true }
         );
@@ -87,3 +136,4 @@ const updateProfile = async (req, res) => {
 };
 
 module.exports = { loginUser, getProfile, updateProfile };
+

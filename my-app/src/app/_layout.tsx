@@ -12,11 +12,11 @@ export default function RootLayout() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        router.replace("/(tabs)/home"); // signed‑in → main tabs
-      } else {
-        router.replace("/login"); // not signed‑in → login screen
-      }
+              // For authenticated users, role-based navigation is handled in UserContext.
+        // Hence, we only redirect unauthenticated users to the login screen.
+        if (!user) {
+          router.replace('/login'); // not signed‑in → login screen
+        }
       setLoading(false);
     });
     return () => unsubscribe();

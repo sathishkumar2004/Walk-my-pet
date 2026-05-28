@@ -14,6 +14,7 @@ import {
 import { PhoneAuthProvider, signInWithCredential } from "firebase/auth";
 import { auth } from "../config/firebase";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import api from "../config/api";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -22,15 +23,15 @@ export default function OTP() {
 
   const {
     verificationId,
-    name,
     phoneNumber,
     countryCode,
   } = useLocalSearchParams<{
     verificationId: string;
-    name: string;
     phoneNumber: string;
     countryCode: string;
   }>();
+
+  // Note: greeting will be handled after profile fetch in UserContext.
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
@@ -71,9 +72,11 @@ export default function OTP() {
 
       console.log("User token:", token);
 
-      Alert.alert("Success", `Welcome ${name}`);
 
-      router.replace("/(tabs)/home");
+
+      Alert.alert("Success", "Welcome");
+
+      // Navigation handled by UserContext after profile fetch
 
     } catch (error: any) {
       console.log(error);

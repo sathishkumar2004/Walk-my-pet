@@ -14,32 +14,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import api from "../../config/api";
 
-type Worker = {
-    _id: string;
-    name: string;
-    role: string;
-    phone: string;
-    rating: number;
-};
-
-type BookingItem = {
-    _id: string;
-    serviceType: string;
-    config: Record<string, any>;
-    assignedWorker: Worker | null;
-    status: string;
-    price: number;
-};
-
 type Booking = {
     _id: string;
+    serviceId: string;
+    petId: {
+        _id: string;
+        name: string;
+        type?: string;
+    } | null;
+    bookingData: Record<string, any>;
     totalPrice: number;
-    bookingStatus: string;
+    status: string;
     paymentStatus: string;
-    address: string;
-    dateTime: string;
     createdAt: string;
-    items: BookingItem[];
 };
 
 export default function BookingScreen() {
@@ -90,58 +77,78 @@ export default function BookingScreen() {
     const getStatusStyle = (status: string) => {
         switch (status?.toLowerCase()) {
             case "completed": return { color: "#10B981", bg: "#ECFDF5" };
-            case "ongoing": return { color: "#2563EB", bg: "#EFF6FF" };
-            case "assigned": return { color: "#F59E0B", bg: "#FFFBEB" };
-            default: return { color: "#64748B", bg: "#F1F5F9" };
+            case "approved": return { color: "#2563EB", bg: "#EFF6FF" };
+            case "rejected": return { color: "#EF4444", bg: "#FEF2F2" };
+            default: return { color: "#D97706", bg: "#FEF3C7" }; // pending
         }
     };
 
+    const getBookingDate = (item: Booking) => {
+        const data = item.bookingData || {};
+        const dateStr = data.date || data.startDate || item.createdAt;
+        if (!dateStr) return "N/A";
+        const d = new Date(dateStr);
+        return isNaN(d.getTime()) ? "N/A" : d.toLocaleDateString('en-US', {
+            weekday: 'short', month: 'short', day: 'numeric'
+        });
+    };
+
+    const getBookingTime = (item: Booking) => {
+        const data = item.bookingData || {};
+        if (data.walkType) return `Slot: ${data.walkType.charAt(0).toUpperCase() + data.walkType.slice(1)}`;
+        if (data.bookingType) return `Sitting: ${data.bookingType}`;
+        if (data.transportType) return `Transport: ${data.transportType}`;
+        const d = new Date(item.createdAt);
+        return isNaN(d.getTime()) ? "N/A" : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
     const renderBookingCard = ({ item }: { item: Booking }) => {
-        const statusStyle = getStatusStyle(item.bookingStatus);
+        const statusStyle = getStatusStyle(item.status);
+        const hasPet = item.petId && typeof item.petId === "object";
 
         return (
             <View style={styles.card}>
                 <View style={styles.cardHeader}>
                     <View>
-                        <Text style={styles.date}>
-                            {new Date(item.dateTime).toLocaleDateString('en-US', {
-                                weekday: 'short', month: 'short', day: 'numeric'
-                            })}
-                        </Text>
-                        <Text style={styles.time}>
-                            {new Date(item.dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </Text>
+                        <Text style={styles.date}>{getBookingDate(item)}</Text>
+                        <Text style={styles.time}>{getBookingTime(item)}</Text>
                     </View>
 
                     <View style={[styles.statusBadge, { backgroundColor: statusStyle.bg }]}>
                         <Text style={[styles.statusText, { color: statusStyle.color }]}>
-                            {item.bookingStatus.toUpperCase()}
+                            {(item.status || "pending").toUpperCase()}
                         </Text>
                     </View>
                 </View>
 
-                {item.items.map((service) => (
-                    <View key={service._id} style={styles.serviceRow}>
-                        <Ionicons name="paw-outline" size={20} color="#2563EB" />
-                        <Text style={styles.serviceName}>
-                            {service.serviceType.replace(/_/g, " ")}
-                        </Text>
-                        {service.assignedWorker && (
-                            <Text style={styles.workerName}>• {service.assignedWorker.name}</Text>
-                        )}
-                    </View>
-                ))}
+                <View style={styles.serviceRow}>
+                    <Ionicons 
+                        name={
+                            item.serviceId === "pet_walking" ? "walk-outline" :
+                            item.serviceId === "pet_sitting" ? "home-outline" :
+                            "car-outline"
+                        } 
+                        size={20} 
+                        color="#2563EB" 
+                    />
+                    <Text style={styles.serviceName}>
+                        {String(item.serviceId).replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}
+                    </Text>
+                    {hasPet && (
+                        <Text style={styles.workerName}>• {item.petId!.name}</Text>
+                    )}
+                </View>
 
                 <View style={styles.divider} />
 
                 <View style={styles.footer}>
                     <View>
-                        <Text style={styles.totalLabel}>Total</Text>
+                        <Text style={styles.totalLabel}>Total Price</Text>
                         <Text style={styles.totalPrice}>AED {item.totalPrice}</Text>
                     </View>
 
                     <View style={styles.actionButtons}>
-                        {(item.bookingStatus === "assigned" || item.bookingStatus === "ongoing") && (
+                        {item.status === "approved" && (
                             <>
                                 <TouchableOpacity
                                     style={styles.trackButton}
@@ -162,16 +169,6 @@ export default function BookingScreen() {
                                 >
                                     <Ionicons name="chatbubble" size={18} color="#fff" />
                                 </TouchableOpacity>
-
-                                {item.bookingStatus === "assigned" && (
-                                    <TouchableOpacity
-                                        style={styles.simulateButton}
-                                        onPress={() => handleSimulateTracking(item._id)}
-                                    >
-                                        <Ionicons name="play-circle" size={18} color="#2563EB" />
-                                        <Text style={styles.simulateText}>Simulate</Text>
-                                    </TouchableOpacity>
-                                )}
                             </>
                         )}
                     </View>

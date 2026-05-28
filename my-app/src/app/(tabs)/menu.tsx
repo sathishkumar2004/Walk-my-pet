@@ -19,7 +19,7 @@ import { useUser } from "../../context/UserContext";
 const MENU_SECTIONS = [
     [
         { icon: "chatbubbles-outline", label: "Consultations", route: "/messages" },
-        { icon: "cut-outline", label: "Grooming", route: "/services/grooming" },
+        { icon: "cut-outline", label: "Grooming", route: "/service/pet_taxi" },
         { icon: "document-text-outline", label: "Certificates", route: "/booking" },
         { icon: "medkit-outline", label: "Vaccinations", route: "/booking" },
         { icon: "clipboard-outline", label: "Diagnostics", route: "/booking" },
@@ -115,6 +115,29 @@ export default function MenuScreen() {
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
+                {user?.role === "admin" && (
+                    <View style={[styles.section, { borderColor: "#BFDBFE", borderWidth: 1.5, backgroundColor: "#EFF6FF" }]}>
+                        <TouchableOpacity
+                            style={styles.row}
+                            activeOpacity={0.7}
+                            onPress={() => router.push("/admin")}
+                        >
+                            <View style={styles.rowLeft}>
+                                <Ionicons
+                                    name="shield-checkmark"
+                                    size={22}
+                                    color="#2563EB"
+                                    style={styles.rowIcon}
+                                />
+                                <Text style={[styles.rowLabel, { color: "#2563EB", fontWeight: "700" }]}>
+                                    Admin Control Panel
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color="#2563EB" />
+                        </TouchableOpacity>
+                    </View>
+                )}
+
                 {MENU_SECTIONS.map((section, index) => (
                     <React.Fragment key={index}>
                         {renderSection(section)}

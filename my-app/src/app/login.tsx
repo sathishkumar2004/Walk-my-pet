@@ -36,17 +36,14 @@ export default function Login() {
     const recaptchaVerifier = useRef<FirebaseRecaptchaVerifierModal | null>(null);
 
     const [phoneNumber, setPhoneNumber] = useState("");
-    const [name, setName] = useState("");
+
     const [countryCode, setCountryCode] = useState("+91");
     const [selectedFlag, setSelectedFlag] = useState("🇮🇳");
     const [showModal, setShowModal] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const sendOtp = useCallback(async () => {
-        if (!name.trim()) {
-            Alert.alert("Name Required", "Please enter your full name");
-            return;
-        }
+
 
         if (phoneNumber.length < 10) {
             Alert.alert("Invalid Number", "Enter a valid 10-digit number");
@@ -68,7 +65,7 @@ export default function Login() {
                 params: {
                     verificationId,
                     phoneNumber,
-                    name,
+
                     countryCode,
                 },
             });
@@ -82,7 +79,7 @@ export default function Login() {
         } finally {
             setLoading(false);
         }
-    }, [phoneNumber, name, countryCode]);
+    }, [phoneNumber, countryCode]);
 
     return (
         <SafeAreaView style={styles.safeArea}>
@@ -114,14 +111,7 @@ export default function Login() {
                         </Text>
                     </View>
 
-                    {/* Name */}
-                    <TextInput
-                        placeholder="Full Name"
-                        value={name}
-                        onChangeText={setName}
-                        style={styles.input}
-                        placeholderTextColor="#888"
-                    />
+
 
                     {/* Phone */}
                     <View style={styles.phoneRow}>
